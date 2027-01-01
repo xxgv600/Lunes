@@ -607,12 +607,15 @@ def login_with_cookie(sb, cookie_header: str) -> bool:
             continue
         name, value = part.split("=", 1)
         try:
-            sb.add_cookie({"name": name.strip(), "value": value.strip(),
-                           "domain": "betadash.lunes.host", "path": "/"})
+            sb.driver.execute_cdp_cmd("Network.setCookie", {
+                "name": name.strip(), "value": value.strip(),
+                "url": "https://betadash.lunes.host/", "path": "/",
+                "secure": True, "httpOnly": True,
+            })
             count += 1
         except Exception as e:
             logger.warning(f"cookie {name.strip()} 注入失败: {e}")
-    logger.info(f"已注入 {count} 个 cookie")
+    logger.info(f"已注入 {count} 个 cookie: {[p.split(chr(61))[0].strip() for p in cookie_header.split(chr(59)) if chr(61) in p]}")
     sb.uc_open_with_reconnect("https://betadash.lunes.host/", reconnect_time=8)
     time.sleep(5)
     current_url = sb.get_current_url()
