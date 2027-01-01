@@ -56,6 +56,7 @@ jobs:
       - name: 执行保活
         env:
           LUNES: ${{ secrets.LUNES }}
+          LUNES_COOKIE: ${{ secrets.LUNES_COOKIE }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           PROXY_SERVER: ${{ env.PROXY_SERVER }}    # 由 setup_proxy.sh 写入格式:socks5://127.0.0.1:1080
