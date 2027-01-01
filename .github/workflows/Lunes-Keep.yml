@@ -39,7 +39,7 @@ jobs:
 
       - name: 设置代理
         env:
-          NODE_LINK: ${{ github.event_name == 'workflow_dispatch' && inputs.use_proxy == false && '' || secrets.NODE_LINK }}
+          NODE_LINK: ${{ (github.event_name == 'workflow_dispatch' && inputs.use_proxy == false) && 'none' || secrets.NODE_LINK }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
         run: |
