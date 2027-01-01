@@ -618,7 +618,7 @@ def betadash_login(
                 uc=True,
                 test=True,
                 locale="en",
-                headed=not is_linux(),
+                headed=True,  # 隐形 Turnstile 在无头模式下易失败，配合 xvfb 有头运行
                 user_data_dir=None,
                 chromium_arg="--disable-blink-features=AutomationControlled",
             )
