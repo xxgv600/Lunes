@@ -608,7 +608,7 @@ def login_with_cookie(sb, cookie_header: str) -> bool:
         name, value = part.split("=", 1)
         try:
             sb.driver.execute_cdp_cmd("Network.setCookie", {
-                "name": name.strip(), "value": value.strip(),
+                "name": name.strip(), "value": __import__("urllib.parse", fromlist=["unquote"]).unquote(value.strip()),
                 "url": "https://betadash.lunes.host/", "path": "/",
                 "secure": True, "httpOnly": True,
             })
