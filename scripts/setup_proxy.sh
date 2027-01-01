@@ -6,7 +6,7 @@ set -e
 # 默认测试节点（可通过环境变量覆盖）
 export NODE_LINK=${NODE_LINK:-''}
 
-if [ -z "$NODE_LINK" ]; then
+if [ -z "$NODE_LINK" ] || [ "$NODE_LINK" = "none" ]; then
   echo "[INFO] 未配置代理，直连模式"
   echo "IS_PROXY=false" >> $GITHUB_ENV
   exit 0
