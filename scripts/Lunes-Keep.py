@@ -369,6 +369,22 @@ def hide_overlay_covering_turnstile(sb):
         logger.warning(f"遮挡检查异常: {e}")
 
 
+def log_turnstile_dom(sb):
+    try:
+        info = sb.execute_script("""
+            var out = {};
+            out.iframes = Array.from(document.querySelectorAll('iframe')).map(f => (f.src||'').slice(0,120) + ' ' + f.getBoundingClientRect().width + 'x' + f.getBoundingClientRect().height);
+            out.turnstileDivs = document.querySelectorAll('.cf-turnstile,[data-sitekey]').length;
+            out.respInputs = Array.from(document.querySelectorAll('input[name="cf-turnstile-response"]')).map(i => i.value.length);
+            out.scripts = Array.from(document.scripts).map(s => s.src).filter(s => s.includes('turnstile') || s.includes('challenges'));
+            out.bodyText = document.body.innerText.slice(0, 500);
+            return JSON.stringify(out);
+        """)
+        logger.info(f"Turnstile DOM: {info}")
+    except Exception as e:
+        logger.warning(f"DOM 诊断异常: {e}")
+
+
 def fill_and_submit(sb, email: str, password: str) -> bool:
     """填写登录表单并提交"""
     logger.info("填写登录信息...")
@@ -391,6 +407,7 @@ def fill_and_submit(sb, email: str, password: str) -> bool:
     safe_screenshot(sb, sp)
 
     logger.info("处理 Turnstile 验证码...")
+    log_turnstile_dom(sb)
     already_done = wait_for_turnstile_success(sb, timeout=5)
     if already_done:
         logger.info("Turnstile 已自动完成，直接提交")
