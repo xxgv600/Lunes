@@ -595,6 +595,37 @@ def navigate_to_server(sb, email: str) -> tuple[bool, str, Optional[str]]:
 
 
 # ================== 主登录函数 ==================
+def login_with_cookie(sb, cookie_header: str) -> bool:
+    """用登录 cookie 直接进入后台，绕过验证码"""
+    logger.info("使用 cookie 登录态...")
+    sb.uc_open_with_reconnect("https://betadash.lunes.host/", reconnect_time=8)
+    time.sleep(3)
+    count = 0
+    for part in cookie_header.split(";"):
+        part = part.strip()
+        if not part or "=" not in part:
+            continue
+        name, value = part.split("=", 1)
+        try:
+            sb.add_cookie({"name": name.strip(), "value": value.strip(),
+                           "domain": "betadash.lunes.host", "path": "/"})
+            count += 1
+        except Exception as e:
+            logger.warning(f"cookie {name.strip()} 注入失败: {e}")
+    logger.info(f"已注入 {count} 个 cookie")
+    sb.uc_open_with_reconnect("https://betadash.lunes.host/", reconnect_time=8)
+    time.sleep(5)
+    current_url = sb.get_current_url()
+    logger.info(f"cookie 登录后URL: {mask_url(current_url)}")
+    if "/login" in current_url:
+        sp = screenshot_path("05-cookie-failed")
+        safe_screenshot(sb, sp)
+        logger.error("cookie 已失效，仍在登录页，请重新导出更新 Secret")
+        return False
+    logger.info("✅ cookie 登录成功")
+    return True
+
+
 def betadash_login(
     email: str,
     password: str,
@@ -626,7 +657,15 @@ def betadash_login(
                 sb_kwargs["proxy"] = proxy
 
             with SB(**sb_kwargs) as sb:
-                init_status = handle_initial_page(sb, email)
+                cookie_header = os.environ.get("LUNES_COOKIE", "").strip()
+                if cookie_header:
+                    if login_with_cookie(sb, cookie_header):
+                        init_status = "already_logged"
+                    else:
+                        result["message"] = "cookie 已失效，请重新导出更新 LUNES_COOKIE Secret"
+                        break
+                else:
+                    init_status = handle_initial_page(sb, email)
                 if init_status is None:
                     result["message"] = "Cloudflare 绕过失败或登录表单未找到"
                     result["screenshot"] = screenshot_path("02-cf-failed")
