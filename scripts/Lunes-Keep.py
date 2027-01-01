@@ -424,7 +424,19 @@ def fill_and_submit(sb, email: str, password: str) -> bool:
             if wait_for_turnstile_success(sb, timeout=10):
                 break
         else:
-            logger.warning("Turnstile 多次尝试后仍未通过，尝试强制提交...")
+            logger.warning("Turnstile 多次尝试后仍未通过，尝试 JS 触发隐形验证...")
+            try:
+                r = sb.execute_script("""
+                    var out = [];
+                    if (window.turnstile) { try { turnstile.execute(); out.push('turnstile.execute'); } catch(e) { out.push('turnstile err:'+e); } }
+                    if (window.grecaptcha) { try { grecaptcha.execute(); out.push('grecaptcha.execute'); } catch(e) { out.push('grecaptcha err:'+e); } }
+                    return out.join(',');
+                """)
+                logger.info(f"JS 触发结果: {r}")
+            except Exception as e:
+                logger.warning(f"JS 触发异常: {e}")
+            if not wait_for_turnstile_success(sb, timeout=15):
+                logger.warning("JS 触发后仍未通过，尝试强制提交...")
 
     sp = screenshot_path("04-before-submit")
     safe_screenshot(sb, sp)
