@@ -339,6 +339,36 @@ def handle_initial_page(sb, email: str) -> Optional[str]:
     return None
 
 
+def hide_overlay_covering_turnstile(sb):
+    """隐藏遮挡 Turnstile 验证框的 BODY 顶层弹窗容器"""
+    try:
+        hidden = sb.execute_script("""
+            var iframes = document.querySelectorAll('iframe[src*="challenges.cloudflare.com"]');
+            var target = null;
+            for (var i = 0; i < iframes.length; i++) {
+                var r = iframes[i].getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) { target = iframes[i]; break; }
+            }
+            if (!target) return 'no-iframe';
+            var rect = target.getBoundingClientRect();
+            var x = rect.left + Math.min(30, rect.width / 2);
+            var y = rect.top + rect.height / 2;
+            var el = document.elementFromPoint(x, y);
+            if (!el || el === target) return 'not-covered';
+            var chain = [];
+            var node = el;
+            while (node && node !== document.body) { chain.push(node.tagName); node = node.parentElement; }
+            var top = el;
+            while (top.parentElement && top.parentElement !== document.body) top = top.parentElement;
+            if (top.contains(target)) return 'covered-by-ancestor:' + chain.join('<');
+            top.style.display = 'none';
+            return 'hidden:' + chain.join('<');
+        """)
+        logger.info(f"遮挡检查: {hidden}")
+    except Exception as e:
+        logger.warning(f"遮挡检查异常: {e}")
+
+
 def fill_and_submit(sb, email: str, password: str) -> bool:
     """填写登录表单并提交"""
     logger.info("填写登录信息...")
@@ -367,6 +397,7 @@ def fill_and_submit(sb, email: str, password: str) -> bool:
     else:
         logger.info("Turnstile 未自动完成，尝试点击...")
         for click_attempt in range(3):
+            hide_overlay_covering_turnstile(sb)
             try:
                 sb.uc_gui_click_captcha()
                 logger.info(f"点击验证码第 {click_attempt + 1} 次")
